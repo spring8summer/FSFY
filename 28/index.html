@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>四季邮局 · 投递站</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+    <style>
+        * { margin:0; padding:0; box-sizing: border-box; transition: background-color 0.3s ease, color 0.2s ease; }
+        body {
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            padding: 2rem 1.5rem;
+            position: relative;
+            line-height: 1.5;
+        }
+        body[data-theme="light"] {
+            --bg-primary: #fefcf5;
+            --bg-card: rgba(255, 255, 245, 0.92);
+            --text-primary: #1e2a2e;
+            --border-light: #dcd7c2;
+            --accent-soft: #9bbf8f;
+            --shadow: 0 12px 28px rgba(0, 0, 0, 0.05);
+            --completion-bg: rgba(255, 252, 240, 0.85);
+        }
+        body[data-theme="dark"] {
+            --bg-primary: #121212;
+            --bg-card: rgba(30, 30, 35, 0.92);
+            --text-primary: #ece7e1;
+            --border-light: #3a4235;
+            --accent-soft: #6c9e6b;
+            --shadow: 0 12px 28px rgba(0, 0, 0, 0.4);
+            --completion-bg: rgba(25, 28, 22, 0.9);
+        }
+        body { background-color: var(--bg-primary); color: var(--text-primary); }
+        .container { max-width: 1100px; margin: 0 auto; position: relative; z-index: 5; }
+        .header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            border-bottom: 2px solid var(--border-light);
+            padding-bottom: 1rem;
+        }
+        .logo h1 {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 2rem;
+            background: linear-gradient(135deg, var(--accent-soft), #8fbc8f);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+        }
+        .controls { display: flex; gap: 1rem; }
+        .season-group, .theme-group {
+            display: flex;
+            gap: 0.5rem;
+            background: var(--bg-card);
+            padding: 0.3rem 0.7rem;
+            border-radius: 60px;
+            border: 1px solid var(--border-light);
+        }
+        .season-btn, .theme-btn {
+            background: none;
+            border: none;
+            font-size: 1.1rem;
+            cursor: pointer;
+            padding: 0.3rem 0.8rem;
+            border-radius: 40px;
+            color: var(--text-primary);
+        }
+        .season-btn.active, .theme-btn.active {
+            background-color: var(--accent-soft);
+            color: #1e2a1f;
+        }
+        /* 申请卡片 */
+        .permit-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(4px);
+            border-radius: 1.5rem;
+            padding: 1.2rem 1.5rem;
+            margin-bottom: 2rem;
+            border: 1px solid var(--border-light);
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+        }
+        .permit-info { display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: baseline; }
+        .permit-field { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+        .permit-field input {
+            background: var(--bg-primary);
+            border: 1px solid var(--border-light);
+            padding: 0.5rem 1rem;
+            border-radius: 2rem;
+            color: var(--text-primary);
+            outline: none;
+        }
+        .status-badge {
+            font-size: 0.8rem;
+            padding: 0.2rem 0.7rem;
+            border-radius: 2rem;
+            background: #f0ad4e;
+            color: #1e2a1f;
+        }
+        .status-approved { background: #5cb85c; }
+        .status-rejected { background: #d9534f; }
+        .status-pending { background: #f0ad4e; }
+        .status-expired { background: #777; }
+        .btn-apply, .btn-refresh {
+            background: var(--accent-soft);
+            border: none;
+            padding: 0.5rem 1.2rem;
+            border-radius: 2rem;
+            cursor: pointer;
+            font-weight: 500;
+        }
+        .letter-form-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(12px);
+            border-radius: 2rem;
+            padding: 1.8rem 2rem;
+            border: 1px solid var(--border-light);
+            box-shadow: var(--shadow);
+            margin-bottom: 1.5rem;
+        }
+        .form-title { font-size: 1.3rem; font-weight: 600; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem; }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+        .full-width { grid-column: span 2; }
+        input, textarea {
+            width: 100%;
+            padding: 0.8rem 1rem;
+            background: var(--bg-primary);
+            border: 1px solid var(--border-light);
+            border-radius: 1.2rem;
+            font-family: 'Inter', sans-serif;
+            color: var(--text-primary);
+        }
+        textarea { min-height: 100px; resize: vertical; }
+        .btn-send {
+            background: var(--accent-soft);
+            border: none;
+            padding: 0.9rem;
+            border-radius: 3rem;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 0.5rem;
+        }
+        .message-board {
+            background: var(--bg-card);
+            border-radius: 2rem;
+            padding: 1.5rem;
+            text-align: center;
+            border: 1px solid var(--border-light);
+        }
+        .message-text { font-family: 'Cormorant Garamond', serif; font-size: 1.2rem; font-style: italic; }
+        .plant-decor { position: fixed; inset: 0; pointer-events: none; z-index: 1; overflow: hidden; }
+        .floating-plant { position: absolute; animation: floatAnim 16s infinite alternate; opacity: 0.3; }
+        @keyframes floatAnim { 0% { transform: translateY(0); } 100% { transform: translateY(-28px); } }
+        .corner-leaf { position: fixed; bottom: 20px; right: 15px; font-size: 3rem; opacity: 0.35; pointer-events: none; z-index: 2; }
+        .corner-leaf-left { left: 15px; right: auto; }
+        .completion-page {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 200;
+            background: var(--completion-bg); backdrop-filter: blur(12px);
+            display: flex; align-items: center; justify-content: center;
+            opacity: 0; visibility: hidden; transition: 0.3s;
+        }
+        .completion-page.active { opacity: 1; visibility: visible; }
+        .completion-card {
+            background: var(--bg-card); border-radius: 2rem; padding: 2rem; text-align: center;
+            max-width: 500px; width: 90%;
+        }
+        @media (max-width: 680px) { .form-grid { grid-template-columns: 1fr; } .full-width { grid-column: span 1; } }
+    </style>
+</head>
+<body data-theme="light" class="spring">
+    <div class="plant-decor" id="plantDecor"></div>
+    <div class="corner-leaf corner-leaf-left">🍃</div>
+    <div class="corner-leaf">🌿</div>
+
+    <div class="container" id="mainContainer">
+        <div class="header">
+            <div class="logo"><h1>📮 四季邮局 · 投递站</h1><p>申请许可 · 寄出四季信笺</p></div>
+            <div class="controls">
+                <div class="season-group" id="seasonGroup">
+                    <button data-season="spring" class="season-btn active"><i class="fas fa-seedling"></i> 春</button>
+                    <button data-season="summer" class="season-btn"><i class="fas fa-sun"></i> 夏</button>
+                    <button data-season="autumn" class="season-btn"><i class="fas fa-leaf"></i> 秋</button>
+                    <button data-season="winter" class="season-btn"><i class="fas fa-snowflake"></i> 冬</button>
+                </div>
+                <div class="theme-group" id="themeGroup">
+                    <button data-theme="light" class="theme-btn active"><i class="fas fa-sun"></i> 白昼</button>
+                    <button data-theme="dark" class="theme-btn"><i class="fas fa-moon"></i> 夜幕</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 投递许可卡片 -->
+        <div class="permit-card" id="permitCard">
+            <div class="permit-info">
+                <div class="permit-field"><i class="fas fa-user"></i> <input type="text" id="applicantName" placeholder="真实姓名" autocomplete="off"></div>
+                <div class="permit-field"><i class="fas fa-birthday-cake"></i> <input type="text" id="applicantBirth" placeholder="生日 (如 2000-01-01)" autocomplete="off"></div>
+                <div class="permit-field" id="statusDisplay">⚪ 未申请</div>
+            </div>
+            <div><button class="btn-apply" id="applyBtn"><i class="fas fa-pen-alt"></i> 申请投递权</button></div>
+        </div>
+
+        <!-- 写信卡片 -->
+        <div class="letter-form-card">
+            <div class="form-title"><i class="fas fa-feather-alt"></i> 撰写新信 · 当前季节寄送</div>
+            <div class="form-grid">
+                <input type="text" id="senderName" placeholder="📝 署名 / 寄信人" autocomplete="off">
+                <input type="text" id="receiverName" placeholder="🍂 致 · 收信人" autocomplete="off">
+                <div class="full-width"><input type="text" id="letterSubject" placeholder="✉️ 信件主题" autocomplete="off"></div>
+                <div class="full-width"><textarea id="letterContent" placeholder="将思绪写入信纸，风会替你送达..."></textarea></div>
+            </div>
+            <button class="btn-send" id="sendLetterBtn"><i class="fas fa-paper-plane"></i> 投递信件</button>
+        </div>
+
+        <div class="message-board">
+            <div class="message-text">“四季轮转，每一封信都有它的归期。请先申请投递许可，待局长批准后即可寄信（每人限3封）。”</div>
+            <div style="margin-top: 0.8rem; font-size:0.8rem;">✨ 投递后的信件会存入四季邮局档案馆，可在「查阅站」查看与管理</div>
+        </div>
+    </div>
+
+    <!-- 投递完成动画 -->
+    <div class="completion-page" id="completionPage"><div class="completion-card" id="completionCard"><i class="fas fa-envelope-open-text" style="font-size:3rem; color:var(--accent-soft);"></i><h3 style="margin:1rem 0">✨ 信已寄出 ✨</h3><p>风会带回温暖的回音，等待查阅站更新</p><button class="btn-apply" id="closeCompleteBtn" style="margin-top:1rem;">继续写信</button></div></div>
+
+    <script>
+        // ---------- 全局变量 ----------
+        let applications = [];     // 申请列表 [{id,name,birthday,status,usedCount,createdAt}]
+        let currentSeason = 'spring';
+        
+        // ---------- 工具函数 ----------
+        function loadApplications() {
+            const stored = localStorage.getItem('postApplications');
+            if(stored) { try { applications = JSON.parse(stored); } catch(e){ applications = []; } }
+            else applications = [];
+        }
+        function saveApplications() { localStorage.setItem('postApplications', JSON.stringify(applications)); }
+        
+        // 获取当前身份 (基于姓名+生日)
+        function getCurrentIdentity() {
+            const name = document.getElementById('applicantName').value.trim();
+            const birth = document.getElementById('applicantBirth').value.trim();
+            if(!name || !birth) return null;
+            return { name, birth };
+        }
+        
+        // 获取当前身份的申请记录
+        function getMyApplication() {
+            const identity = getCurrentIdentity();
+            if(!identity) return null;
+            return applications.find(app => app.name === identity.name && app.birthday === identity.birth);
+        }
+        
+        // 更新UI中的申请状态显示
+        function updateStatusUI() {
+            const statusDiv = document.getElementById('statusDisplay');
+            const app = getMyApplication();
+            if(!app) { statusDiv.innerHTML = '⚪ 未申请 | 请先填写信息并申请'; return; }
+            let statusText = '';
+            let statusClass = '';
+            if(app.status === 'pending') { statusText = `⏳ 待审批`; statusClass = 'status-pending'; }
+            else if(app.status === 'approved') { statusText = `✅ 已批准 | 剩余 ${3 - (app.usedCount || 0)} 次投递`; statusClass = 'status-approved'; }
+            else if(app.status === 'rejected') { statusText = `❌ 已拒绝 | 可重新申请`; statusClass = 'status-rejected'; }
+            else if(app.status === 'expired') { statusText = `📭 次数已用完 | 感谢参与`; statusClass = 'status-expired'; }
+            else statusText = '⚪ 未申请';
+            statusDiv.innerHTML = `<span class="status-badge ${statusClass}">${statusText}</span>`;
+            // 同时显示在卡片上
+        }
+        
+        // 提交新申请 (pending)
+        function submitApplication() {
+            const identity = getCurrentIdentity();
+            if(!identity) { alert('请填写真实姓名和生日'); return false; }
+            const existing = applications.find(a => a.name === identity.name && a.birthday === identity.birth);
+            if(existing) {
+                if(existing.status === 'pending') alert('你已经提交过申请，请等待审批~');
+                else if(existing.status === 'approved') alert('你已拥有投递许可，请直接投递信件');
+                else if(existing.status === 'rejected') {
+                    if(confirm('之前的申请被拒绝了，是否重新提交申请？')) {
+                        existing.status = 'pending';
+                        existing.usedCount = 0;
+                        saveApplications();
+                        updateStatusUI();
+                        alert('已重新提交申请，等待局长审批');
+                    }
+                } else if(existing.status === 'expired') alert('你的投递次数已用完，感谢你的三封信件');
+                return false;
+            } else {
+                const newApp = {
+                    id: Date.now(),
+                    name: identity.name,
+                    birthday: identity.birth,
+                    status: 'pending',
+                    usedCount: 0,
+                    createdAt: new Date().toISOString()
+                };
+                applications.push(newApp);
+                saveApplications();
+                updateStatusUI();
+                alert('申请已提交！请移步「查阅站」等待局长批准。批准后即可投递信件');
+                return true;
+            }
+        }
+        
+        // 投递信件前的权限检查: 必须有approved且剩余次数>0
+        function canSend() {
+            const app = getMyApplication();
+            if(!app) { alert('请先填写姓名/生日并申请投递权限'); return false; }
+            if(app.status !== 'approved') {
+                if(app.status === 'pending') alert('你的申请正在审批中，请稍后再试');
+                else if(app.status === 'rejected') alert('申请被拒绝，请重新申请');
+                else if(app.status === 'expired') alert('投递次数已达上限（3次）');
+                else alert('请先申请并获得批准');
+                return false;
+            }
+            const left = 3 - (app.usedCount || 0);
+            if(left <= 0) {
+                alert('你已经用完了3次投递机会，感谢你的故事');
+                return false;
+            }
+            return true;
+        }
+        
+        // 保存信件至localStorage, 并且更新该申请人的 usedCount
+        function storeLetter(sender, receiver, subject, content, season) {
+            const identity = getCurrentIdentity();
+            const app = getMyApplication();
+            if(!app || app.status !== 'approved') return false;
+            const leftBefore = 3 - (app.usedCount || 0);
+            if(leftBefore <= 0) return false;
+            
+            // 信件数据结构
+            const newLetter = {
+                id: Date.now(),
+                sender: sender || '匿名',
+                receiver: receiver || '远方的人',
+                subject: subject,
+                content: content,
+                season: season,
+                timestamp: new Date().toLocaleString(),
+                read: false
+            };
+            // 获取已有信件
+            let letters = [];
+            const storedLetters = localStorage.getItem('season_post_letters');
+            if(storedLetters) letters = JSON.parse(storedLetters);
+            letters.unshift(newLetter);
+            localStorage.setItem('season_post_letters', JSON.stringify(letters));
+            
+            // 更新申请人的使用次数
+            app.usedCount = (app.usedCount || 0) + 1;
+            if(app.usedCount >= 3) app.status = 'expired';
+            saveApplications();
+            updateStatusUI();
+            
+            // 触发 storage 事件让查阅站同步
+            window.dispatchEvent(new StorageEvent('storage', { key: 'season_post_letters', newValue: JSON.stringify(letters) }));
+            window.dispatchEvent(new StorageEvent('storage', { key: 'postApplications', newValue: JSON.stringify(applications) }));
+            return true;
+        }
+        
+        // 装饰 & 季节
+        function generateFloatingPlants(season) {
+            const container = document.getElementById('plantDecor');
+            if(!container) return;
+            container.innerHTML = '';
+            let icons = { spring:['🌸','🌼','🌱','🍃'], summer:['🌻','🌿','🍉','🌺'], autumn:['🍂','🍁','🌾','🍄'], winter:['❄️','🌲','☃️','🌨️'] }[season] || ['🌸'];
+            for(let i=0;i<22;i++) {
+                let p = document.createElement('div');
+                p.className = 'floating-plant';
+                p.innerHTML = icons[Math.floor(Math.random() * icons.length)];
+                p.style.fontSize = (18+Math.random()*26)+'px';
+                p.style.left = Math.random()*95+'%';
+                p.style.top = Math.random()*90+'%';
+                p.style.animationDuration = (12+Math.random()*12)+'s';
+                p.style.opacity = document.body.getAttribute('data-theme') === 'dark' ? 0.25 : 0.4;
+                container.appendChild(p);
+            }
+        }
+        function setSeason(season) {
+            currentSeason = season;
+            document.body.classList.remove('spring','summer','autumn','winter');
+            document.body.classList.add(season);
+            document.querySelectorAll('.season-btn').forEach(btn=>{
+                if(btn.dataset.season === season) btn.classList.add('active');
+                else btn.classList.remove('active');
+            });
+            generateFloatingPlants(season);
+            const cornerRight = document.querySelector('.corner-leaf:not(.corner-leaf-left)');
+            const cornerLeft = document.querySelector('.corner-leaf-left');
+            const map = { spring:['🌸','🌼'], summer:['🌻','🌿'], autumn:['🍂','🍁'], winter:['❄️','🌲'] };
+            if(cornerRight) cornerRight.innerHTML = map[season][0];
+            if(cornerLeft) cornerLeft.innerHTML = map[season][1];
+        }
+        function setTheme(theme) {
+            document.body.setAttribute('data-theme', theme);
+            document.querySelectorAll('.theme-btn').forEach(btn=>{
+                if(btn.dataset.theme === theme) btn.classList.add('active');
+                else btn.classList.remove('active');
+            });
+            generateFloatingPlants(currentSeason);
+        }
+        
+        // 投递成功动画
+        function showCompletion() {
+            const completionPage = document.getElementById('completionPage');
+            const mainContainer = document.getElementById('mainContainer');
+            if(mainContainer) mainContainer.style.display = 'none';
+            completionPage.classList.add('active');
+        }
+        function hideCompletion() {
+            const completionPage = document.getElementById('completionPage');
+            const mainContainer = document.getElementById('mainContainer');
+            if(mainContainer) mainContainer.style.display = 'block';
+            completionPage.classList.remove('active');
+        }
+        
+        // 监听localStorage变化 (如果查阅站修改了申请，实时刷新)
+        function bindStorageListener() {
+            window.addEventListener('storage', (e) => {
+                if(e.key === 'postApplications') {
+                    loadApplications();
+                    updateStatusUI();
+                }
+            });
+        }
+        
+        // 初始化和事件绑定
+        function init() {
+            loadApplications();
+            bindStorageListener();
+            
+            // 季节按钮
+            document.querySelectorAll('.season-btn').forEach(btn => {
+                btn.addEventListener('click', () => setSeason(btn.dataset.season));
+            });
+            document.querySelectorAll('.theme-btn').forEach(btn => {
+                btn.addEventListener('click', () => setTheme(btn.dataset.theme));
+            });
+            // 申请按钮
+            document.getElementById('applyBtn').addEventListener('click', () => submitApplication());
+            // 实时刷新状态 (姓名生日变化时刷新状态)
+            const nameInput = document.getElementById('applicantName');
+            const birthInput = document.getElementById('applicantBirth');
+            const refreshStatus = () => updateStatusUI();
+            nameInput.addEventListener('input', refreshStatus);
+            birthInput.addEventListener('input', refreshStatus);
+            
+            // 投递信件
+            const sendBtn = document.getElementById('sendLetterBtn');
+            sendBtn.addEventListener('click', () => {
+                const sender = document.getElementById('senderName').value.trim();
+                const receiver = document.getElementById('receiverName').value.trim();
+                const subject = document.getElementById('letterSubject').value.trim();
+                const content = document.getElementById('letterContent').value.trim();
+                if(!subject) { alert('请填写信件主题'); return; }
+                if(!content) { alert('请写下信件内容'); return; }
+                if(!canSend()) return;
+                const season = currentSeason;
+                const success = storeLetter(sender, receiver, subject, content, season);
+                if(success) {
+                    // 清空表单
+                    document.getElementById('senderName').value = '';
+                    document.getElementById('receiverName').value = '';
+                    document.getElementById('letterSubject').value = '';
+                    document.getElementById('letterContent').value = '';
+                    showCompletion();
+                } else {
+                    alert('投递失败，请检查权限状态');
+                }
+            });
+            
+            // 关闭完成页
+            document.getElementById('closeCompleteBtn').addEventListener('click', hideCompletion);
+            document.getElementById('completionPage').addEventListener('click', (e) => {
+                if(e.target === document.getElementById('completionPage')) hideCompletion();
+            });
+            
+            // 初始装饰 & 状态
+            setSeason('spring');
+            setTheme('light');
+            updateStatusUI();
+            
+            // 给个初始示例申请数据(仅演示，如果完全空可以放个demo申请但不用过于干扰，完全由用户操作)
+            if(applications.length === 0) {
+                // 可选演示一个测试数据，但为避免误会，不加自动申请，留给用户操作
+            }
+        }
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
